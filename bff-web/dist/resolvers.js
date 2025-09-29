@@ -1,5 +1,6 @@
 export const rootResolver = {
     products: async (args, context) => {
+        console.log('products resolver called with context:', !!context, !!context?.productAPI);
         return context.productAPI.list(args.search);
     },
     product: async (args, context) => {

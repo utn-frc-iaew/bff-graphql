@@ -15,23 +15,20 @@ app.use(express.json());
 app.get('/health', (_req, res) => {
     res.json({ status: 'ok' });
 });
-// Instantiate upstream clients per request (could be pooled)
-app.use('/graphql', (req, _res, next) => {
-    const productosBaseURL = process.env.REST_PRODUCTOS_URL || 'http://localhost:3001';
-    const ordenesBaseURL = process.env.REST_ORDENES_URL || 'http://localhost:3002';
-    const productClient = new RestClient({ baseURL: productosBaseURL });
-    const orderClient = new RestClient({ baseURL: ordenesBaseURL });
-    req.context = {
-        productAPI: new ProductAPI(productClient),
-        orderAPI: new OrderAPI(orderClient),
-        // userId: derivar de JWT (pendiente)
-    };
-    next();
-});
 app.use('/graphql', createHandler({
     schema,
     rootValue: rootResolver,
-    context: (req) => req.context,
+    context: (req, params) => {
+        const productosBaseURL = process.env.REST_PRODUCTOS_URL || 'http://localhost:3001';
+        const ordenesBaseURL = process.env.REST_ORDENES_URL || 'http://localhost:3002';
+        const productClient = new RestClient({ baseURL: productosBaseURL });
+        const orderClient = new RestClient({ baseURL: ordenesBaseURL });
+        return {
+            productAPI: new ProductAPI(productClient),
+            orderAPI: new OrderAPI(orderClient),
+            // userId: derivar de JWT (pendiente)
+        };
+    },
 }));
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {
